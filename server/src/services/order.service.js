@@ -33,6 +33,7 @@ export async function placeOrderFromCart(userId, { fulfillment, deliveryLocation
 
   // Reserve inventory atomically so two simultaneous orders cannot oversell.
   const reserved = [];
+  let orderCreated = false;
   try {
     for (const item of items) {
       const updated = await Food.findOneAndUpdate(
@@ -55,10 +56,11 @@ export async function placeOrderFromCart(userId, { fulfillment, deliveryLocation
       note,
       statusHistory: [{ status: 'Placed' }],
     });
+    orderCreated = true;
     await clearCart(userId);
     return order;
   } catch (error) {
-    if (reserved.length) {
+    if (reserved.length && !orderCreated) {
       await Food.bulkWrite(reserved.map((item) => ({
         updateOne: { filter: { _id: item.food }, update: { $inc: { stockQuantity: item.quantity, orderCount: -item.quantity } } },
       })));
