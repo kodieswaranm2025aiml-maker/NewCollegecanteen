@@ -69,16 +69,16 @@ export async function addMany(userId, items) {
   const okIds = new Set(foodMap.keys());
 
   const cart = (await Cart.findOne({ userId })) || new Cart({ userId, items: [] });
+  let skipped = 0;
   for (const { foodId, quantity = 1 } of items) {
-    if (!okIds.has(foodId)) continue;
+    if (!okIds.has(foodId)) { skipped += 1; continue; }
     const existing = cart.items.find((i) => i.food.toString() === foodId);
     const food = foodMap.get(foodId);
     const nextQuantity = Math.min(MAX_ITEM_QTY, (existing?.quantity || 0) + quantity);
-    if (nextQuantity > food.stockQuantity) continue;
+    if (nextQuantity > food.stockQuantity) { skipped += 1; continue; }
     if (existing) existing.quantity = nextQuantity;
     else cart.items.push({ food: foodId, quantity: nextQuantity });
   }
   await cart.save();
-  const skipped = ids.filter((id) => !okIds.has(id)).length;
   return { cart: await getCart(userId), skipped };
 }
