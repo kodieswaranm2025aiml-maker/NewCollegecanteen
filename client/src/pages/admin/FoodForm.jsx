@@ -5,7 +5,7 @@ import { Spinner } from '../../components/Loader.jsx';
 import { CATEGORIES } from '../../utils/constants.js';
 
 const EMPTY = {
-  title: '', description: '', category: 'Snacks', price: '', protein: '', calories: '', prepTime: 10,
+  title: '', description: '', category: 'Snacks', price: '', protein: '', calories: '', prepTime: 10, deliveryTime: 15, stockQuantity: 30,
   rating: 4.2, isVeg: true, isHealthy: false, featured: false, availability: true, imageUrl: '',
 };
 
@@ -94,6 +94,8 @@ export default function FoodForm({ initial, onSubmit, saving }) {
         {num('protein', 'Protein (g)', { min: 0 })}
         {num('calories', 'Calories (kcal)', { min: 0 })}
         {num('prepTime', 'Prep time (min)', { min: 0 })}
+        {num('deliveryTime', 'Estimated delivery time (min)', { min: 0 })}
+        {num('stockQuantity', 'Available quantity (portions)', { min: 0, step: 1 })}
         {num('rating', 'Rating (0–5)', { min: 0, max: 5, step: 0.1 })}
       </div>
       <div className="grid grid-cols-2 gap-2 text-sm">

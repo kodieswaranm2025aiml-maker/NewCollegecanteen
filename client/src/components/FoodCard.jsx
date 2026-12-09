@@ -9,7 +9,7 @@ import VegBadge from './VegBadge.jsx';
 export default function FoodCard({ food }) {
   const { addToCart, updateQuantity, quantityOf, busyId } = useCart();
   const qty = quantityOf(food._id);
-  const unavailable = !food.availability;
+  const unavailable = !food.availability || food.stockQuantity === 0;
 
   return (
     <article className="card group flex flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-lift animate-fade-up">
@@ -45,6 +45,10 @@ export default function FoodCard({ food }) {
           </span>
           <span>·</span>
           <span className="truncate">{food.category}</span>
+          <span>·</span>
+          <span>{food.deliveryTime ?? food.prepTime ?? 15} min</span>
+          <span>·</span>
+          <span>{food.stockQuantity ?? '—'} left</span>
         </div>
 
         <div className="mt-auto flex items-center justify-between gap-2 pt-2">
@@ -52,7 +56,7 @@ export default function FoodCard({ food }) {
           {unavailable ? (
             <span className="text-xs font-semibold text-red-600">Unavailable</span>
           ) : qty > 0 ? (
-            <QuantityControl size="sm" value={qty} busy={busyId === food._id} onChange={(q) => updateQuantity(food._id, q)} />
+            <QuantityControl size="sm" value={qty} max={Math.min(20, food.stockQuantity ?? 20)} busy={busyId === food._id} onChange={(q) => updateQuantity(food._id, q)} />
           ) : (
             <button
               className="btn-primary btn-sm"

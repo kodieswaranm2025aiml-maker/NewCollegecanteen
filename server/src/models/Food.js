@@ -22,7 +22,9 @@ const foodSchema = new mongoose.Schema(
     isHealthy: { type: Boolean, default: false },
     protein: { type: Number, default: 0, min: 0 }, // grams per serving
     calories: { type: Number, default: 0, min: 0 }, // kcal per serving
-    prepTime: { type: Number, default: 10, min: 0 }, // minutes
+    prepTime: { type: Number, default: 10, min: 0 }, // preparation time in minutes
+    deliveryTime: { type: Number, default: 15, min: 0 }, // estimated delivery/pickup time
+    stockQuantity: { type: Number, default: 30, min: 0 }, // portions currently in stock
     featured: { type: Boolean, default: false },
     rating: { type: Number, default: 4, min: 0, max: 5 },
     orderCount: { type: Number, default: 0, min: 0 },

@@ -50,7 +50,7 @@ export default function AdminLogin() {
             <PasswordInput id="a-pw" autoComplete="current-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
           </div>
           <button className="btn-primary w-full py-3" disabled={loading}>{loading && <Spinner className="h-4 w-4" />} Log in</button>
-          <p className="rounded-xl bg-ink-50 px-3 py-2 text-center text-xs text-ink-500">Demo: admin@canteen.com / Admin@123</p>
+          <p className="rounded-xl bg-ink-50 px-3 py-2 text-center text-xs text-ink-500">Use the admin credentials configured for this deployment. If the account is missing, run <code>npm run seed:admin</code> in the server folder.</p>
           <Link to="/" className="block text-center text-sm font-semibold text-brand-700 hover:underline">Back to store</Link>
         </form>
       </div>

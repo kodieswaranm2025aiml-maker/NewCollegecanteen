@@ -27,6 +27,8 @@ const foodCommon = [
   optionalNumber('protein', { min: 0, max: 500 }),
   optionalNumber('calories', { min: 0, max: 5000 }),
   optionalNumber('prepTime', { min: 0, max: 180 }),
+  optionalNumber('deliveryTime', { min: 0, max: 240 }),
+  optionalNumber('stockQuantity', { min: 0, max: 10000 }),
   optionalNumber('rating', { min: 0, max: 5 }),
   body('imageUrl')
     .optional({ values: 'falsy' })

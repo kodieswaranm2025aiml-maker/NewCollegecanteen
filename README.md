@@ -62,6 +62,7 @@ npm install
 cp .env.example .env        # Windows: copy .env.example .env
 #    edit .env → set MONGO_URI and a long JWT_SECRET
 npm run seed                # sample menu, admin, demo student, sample orders
+npm run seed:admin           # create/repair the admin account only (uses ADMIN_EMAIL / ADMIN_PASSWORD)
 npm run dev                 # http://localhost:5000
 
 # 2. Frontend (new terminal)
@@ -69,6 +70,10 @@ cd client
 npm install
 npm run dev                 # http://localhost:5173
 ```
+
+The menu includes Tamil Nadu favourites across breakfast, meals, snacks, beverages and desserts. Food records include price, veg/non-veg type, prep time, estimated delivery time and available stock quantity. Stock is checked in the cart and reserved at checkout; cancelled/rejected orders return stock.
+
+If the admin login does not work, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `server/.env`, then run `npm run seed:admin` from `server/`. For a production database, explicitly run `npm run seed:admin -- --force`. The admin login screen is `/admin/login`.
 
 The seed command refuses to overwrite an existing order history. Use `npm run seed -- --keep-orders` to refresh the sample menu while retaining order history and account IDs, or `npm run seed -- --reset` only when you intend to delete existing orders.
 
