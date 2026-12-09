@@ -15,7 +15,7 @@ const SORTS = {
   name: { title: 1 },
 };
 
-const NUMERIC = ['price', 'protein', 'calories', 'prepTime', 'rating'];
+const NUMERIC = ['price', 'protein', 'calories', 'prepTime', 'deliveryTime', 'stockQuantity', 'rating'];
 const BOOLEAN = ['availability', 'isVeg', 'isHealthy', 'featured'];
 
 function buildFoodData(body, file) {
