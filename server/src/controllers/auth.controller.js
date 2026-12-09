@@ -19,7 +19,9 @@ export const register = asyncHandler(async (req, res) => {
 
 // POST /api/auth/login   (body.role = 'admin' for the admin login screen)
 export const login = asyncHandler(async (req, res) => {
-  const { email, password, role } = req.body;
+  const { password, role } = req.body;
+  // Normalize email the same way it is stored so case/extra spaces do not break login.
+  const email = String(req.body.email || '').trim().toLowerCase();
   const user = await User.findOne({ email }).select('+password');
   if (!user || !(await user.matchPassword(password))) {
     throw ApiError.unauthorized('Invalid email or password');
