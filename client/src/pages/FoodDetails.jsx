@@ -36,10 +36,12 @@ export default function FoodDetails() {
   if (!data) return <PageLoader />;
 
   const { food, related } = data;
+  const soldOut = !food.availability || food.stockQuantity === 0;
   const inCart = quantityOf(food._id);
   const facts = [
     { icon: Star, label: 'Rating', value: food.rating?.toFixed(1) },
-    { icon: Clock, label: 'Ready in', value: `${food.prepTime} min` },
+    { icon: Clock, label: 'Prep time', value: `${food.prepTime} min` },
+    { icon: Clock, label: 'Delivery', value: `${food.deliveryTime ?? 15} min` },
     { icon: Dumbbell, label: 'Protein', value: `${food.protein} g` },
     { icon: Flame, label: 'Calories', value: `${food.calories} kcal` },
   ];
@@ -52,7 +54,7 @@ export default function FoodDetails() {
 
       <div className="grid gap-8 md:grid-cols-2">
         <div className="card overflow-hidden">
-          <FoodImage src={food.image} alt={food.title} category={food.category} className={`aspect-[4/3] w-full ${food.availability ? '' : 'grayscale'}`} />
+          <FoodImage src={food.image} alt={food.title} category={food.category} className={`aspect-[4/3] w-full ${soldOut ? 'grayscale' : ''}`} />
         </div>
 
         <div className="animate-fade-up">
@@ -61,7 +63,7 @@ export default function FoodDetails() {
             {food.isHealthy && (
               <span className="badge bg-leaf-50 text-leaf-700"><Leaf className="h-3 w-3" /> Healthy</span>
             )}
-            {food.availability ? (
+            {!soldOut ? (
               <span className="badge bg-leaf-50 text-leaf-700">● Available</span>
             ) : (
               <span className="badge bg-red-50 text-red-700">● Sold out</span>
@@ -72,6 +74,7 @@ export default function FoodDetails() {
           </h1>
           <p className="mt-3 text-ink-500">{food.description}</p>
           <p className="mt-5 text-3xl font-bold">{money(food.price)}</p>
+          <p className="mt-1 text-sm text-ink-500">{food.stockQuantity ?? '—'} portions available · {food.isVeg ? 'Vegetarian' : 'Non-vegetarian'}</p>
 
           <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {facts.map(({ icon: Icon, label, value }) => (
@@ -84,7 +87,7 @@ export default function FoodDetails() {
           </div>
 
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            {!food.availability ? (
+            {soldOut ? (
               <p className="rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
                 Currently unavailable. Please check back later.
               </p>
@@ -97,7 +100,7 @@ export default function FoodDetails() {
               </>
             ) : (
               <>
-                <QuantityControl value={qty} onChange={(q) => setQty(Math.max(1, q))} />
+                <QuantityControl value={qty} max={Math.min(20, food.stockQuantity ?? 20)} onChange={(q) => setQty(Math.max(1, q))} />
                 <button className="btn-primary px-6" onClick={() => addToCart(food, qty)} disabled={busyId === food._id}>
                   <ShoppingBag className="h-4 w-4" /> Add to cart · {money(food.price * qty)}
                 </button>
