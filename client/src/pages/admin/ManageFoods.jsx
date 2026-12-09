@@ -105,6 +105,7 @@ export default function ManageFoods() {
                 <th className="table-th">Item</th>
                 <th className="table-th">Category</th>
                 <th className="table-th">Price</th>
+                <th className="table-th">In stock</th>
                 <th className="table-th">Sold</th>
                 <th className="table-th">Available</th>
                 <th className="table-th text-right">Actions</th>
@@ -121,6 +122,7 @@ export default function ManageFoods() {
                   </td>
                   <td className="table-td text-ink-500">{f.category}</td>
                   <td className="table-td font-semibold">{money(f.price)}</td>
+                  <td className="table-td text-ink-500">{f.stockQuantity ?? '—'}</td>
                   <td className="table-td text-ink-500">{f.orderCount}</td>
                   <td className="table-td">
                     <button
