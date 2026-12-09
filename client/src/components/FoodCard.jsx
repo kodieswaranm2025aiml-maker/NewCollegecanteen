@@ -9,7 +9,7 @@ import VegBadge from './VegBadge.jsx';
 export default function FoodCard({ food }) {
   const { addToCart, updateQuantity, quantityOf, busyId } = useCart();
   const qty = quantityOf(food._id);
-  const unavailable = !food.availability;
+  const unavailable = !food.availability || food.stockQuantity === 0;
 
   return (
     <article className="card group flex flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-lift animate-fade-up">
@@ -45,6 +45,8 @@ export default function FoodCard({ food }) {
           </span>
           <span>·</span>
           <span className="truncate">{food.category}</span>
+          <span>·</span>
+          <span>{food.deliveryTime ?? food.prepTime ?? 15} min</span>
         </div>
 
         <div className="mt-auto flex items-center justify-between gap-2 pt-2">
