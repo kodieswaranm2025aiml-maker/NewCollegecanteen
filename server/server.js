@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import { env } from './src/config/env.js';
 import { connectDB } from './src/config/db.js';
 import app from './src/app.js';
+import { bootstrapProductionData } from './src/seed/bootstrap.js';
 
 process.on('unhandledRejection', (err) => {
   console.error('Unhandled promise rejection:', err);
@@ -10,6 +11,7 @@ process.on('unhandledRejection', (err) => {
 async function start() {
   try {
     await connectDB();
+    await bootstrapProductionData();
     const server = app.listen(env.port, () => {
       console.log(`🚀 API running on http://localhost:${env.port} (${env.nodeEnv})`);
     });
