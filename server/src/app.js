@@ -14,13 +14,16 @@ import { ApiError } from './utils/ApiError.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
+const normalizeOrigin = (origin) => origin.replace(/\/+$/, '');
 
 app.set('trust proxy', 1); // needed behind Render / Railway / Nginx for rate limiting
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } })); // allow images on the client origin
 app.use(
   cors({
-    origin: (origin, cb) =>
-      !origin || env.clientUrls.includes(origin) ? cb(null, true) : cb(ApiError.forbidden(`CORS blocked for origin ${origin}. Add it to CLIENT_URL.`)),
+    origin: (origin, cb) => {
+      if (!origin || env.clientUrls.includes(normalizeOrigin(origin))) return cb(null, true);
+      return cb(ApiError.forbidden(`CORS blocked for origin ${origin}. Add it to CLIENT_URL.`));
+    },
     credentials: true,
   })
 );

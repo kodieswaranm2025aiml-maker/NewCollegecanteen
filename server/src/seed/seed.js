@@ -5,19 +5,15 @@
  *   npm run seed            → wipe & seed everything
  *   npm run seed -- --keep-orders  → reseed foods/users only, keep orders
  */
-import fs from 'fs';
-import path from 'path';
 import mongoose from 'mongoose';
 import { env } from '../config/env.js';
 import { connectDB } from '../config/db.js';
-import { UPLOAD_DIR } from '../config/paths.js';
 import Cart from '../models/Cart.js';
 import Food from '../models/Food.js';
 import Order from '../models/Order.js';
 import User from '../models/User.js';
 import { SEED_FOODS, foodSvg } from './foods.js';
 
-const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const keepOrders = process.argv.includes('--keep-orders');
 const reset = process.argv.includes('--reset');
@@ -32,17 +28,13 @@ async function seed() {
     throw new Error('Existing orders found. Use --keep-orders to preserve them or --reset to delete all seeded data and orders.');
   }
 
-  // 1. Images
-  const seedDir = path.join(UPLOAD_DIR, 'seed');
-  fs.mkdirSync(seedDir, { recursive: true });
-
-  // 2. Wipe
+  // 1. Wipe
   await Promise.all([Food.deleteMany({}), Cart.deleteMany({}), keepOrders ? null : Order.deleteMany({})]);
   if (!keepOrders) {
     await User.deleteMany({ email: { $in: [process.env.ADMIN_EMAIL || 'admin@canteen.com', 'student@canteen.com'] } });
   }
 
-  // 3. Users
+  // 2. Users
   const adminEmail = process.env.ADMIN_EMAIL || 'admin@canteen.com';
   const admin =
     (keepOrders && (await User.findOne({ email: adminEmail }))) ||
@@ -73,11 +65,9 @@ async function seed() {
     }
   }
 
-  // 4. Foods
+  // 3. Foods
   const foods = await Food.insertMany(
     SEED_FOODS.map(([title, category, price, isVeg, isHealthy, protein, calories, emoji, description, featured]) => {
-      const file = `${slug(title)}.svg`;
-      fs.writeFileSync(path.join(seedDir, file), foodSvg(emoji, category));
       return {
         title,
         category,
@@ -88,7 +78,7 @@ async function seed() {
         calories,
         description,
         featured,
-        image: `/uploads/seed/${file}`,
+        image: `data:image/svg+xml;base64,${Buffer.from(foodSvg(emoji, category), 'utf8').toString('base64')}`,
         rating: Math.round((3.8 + Math.random() * 1.1) * 10) / 10,
         prepTime: category === 'Beverages' ? 5 : category === 'Meals' ? 15 : 10,
         availability: title !== 'Chilli Chicken', // one sold-out item to demo the badge
@@ -96,7 +86,7 @@ async function seed() {
     })
   );
 
-  // 5. Sample orders across the last 60 days (for analytics)
+  // 4. Sample orders across the last 60 days (for analytics)
   if (!keepOrders) {
     const buyers = [student, ...extraStudents];
     const orders = [];
