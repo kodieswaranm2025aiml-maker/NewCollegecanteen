@@ -81,6 +81,8 @@ async function seed() {
         image: `data:image/svg+xml;base64,${Buffer.from(foodSvg(emoji, category), 'utf8').toString('base64')}`,
         rating: Math.round((3.8 + Math.random() * 1.1) * 10) / 10,
         prepTime: category === 'Beverages' ? 5 : category === 'Meals' ? 15 : 10,
+        deliveryTime: category === 'Beverages' ? 10 : category === 'Meals' ? 25 : 20,
+        stockQuantity: 25 + Math.floor(Math.random() * 76),
         availability: title !== 'Chilli Chicken', // one sold-out item to demo the badge
       };
     })
