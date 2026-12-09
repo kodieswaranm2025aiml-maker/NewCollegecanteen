@@ -82,6 +82,11 @@ export async function changeStatus(orderId, nextStatus, reason = '') {
   if (nextStatus === 'Rejected') order.rejectionReason = reason || 'Rejected by canteen';
   if (nextStatus === 'Completed') order.paymentStatus = 'paid';
   await order.save();
+  if (nextStatus === 'Rejected') {
+    await Food.bulkWrite(order.items.map((item) => ({
+      updateOne: { filter: { _id: item.food }, update: { $inc: { stockQuantity: item.quantity, orderCount: -item.quantity } } },
+    })));
+  }
   return order;
 }
 
@@ -94,5 +99,8 @@ export async function cancelByStudent(orderId, userId) {
   order.status = 'Cancelled';
   order.statusHistory.push({ status: 'Cancelled' });
   await order.save();
+  await Food.bulkWrite(order.items.map((item) => ({
+    updateOne: { filter: { _id: item.food }, update: { $inc: { stockQuantity: item.quantity, orderCount: -item.quantity } } },
+  })));
   return order;
 }
