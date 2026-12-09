@@ -3,7 +3,7 @@ import Food from '../models/Food.js';
 import { ApiError } from '../utils/ApiError.js';
 import { round2 } from '../utils/helpers.js';
 
-const FOOD_FIELDS = 'title price image category availability isVeg';
+const FOOD_FIELDS = 'title price image category availability isVeg stockQuantity';
 
 /** Returns the user's cart with populated foods. Removes foods that were deleted. */
 export async function getCart(userId) {
@@ -25,12 +25,14 @@ export async function getCart(userId) {
 export async function addItem(userId, foodId, quantity = 1) {
   const food = await Food.findById(foodId);
   if (!food) throw ApiError.notFound('Food item not found');
-  if (!food.availability) throw ApiError.badRequest(`${food.title} is currently unavailable`);
+  if (!food.availability || food.stockQuantity <= 0) throw ApiError.badRequest(`${food.title} is currently unavailable`);
 
   const cart = (await Cart.findOne({ userId })) || new Cart({ userId, items: [] });
   const existing = cart.items.find((i) => i.food.toString() === foodId);
-  if (existing) existing.quantity = Math.min(MAX_ITEM_QTY, existing.quantity + quantity);
-  else cart.items.push({ food: foodId, quantity: Math.min(MAX_ITEM_QTY, quantity) });
+  const nextQuantity = Math.min(MAX_ITEM_QTY, (existing?.quantity || 0) + quantity);
+  if (nextQuantity > food.stockQuantity) throw ApiError.badRequest(`Only ${food.stockQuantity} portion(s) of ${food.title} are available`);
+  if (existing) existing.quantity = nextQuantity;
+  else cart.items.push({ food: foodId, quantity: nextQuantity });
   await cart.save();
   return getCart(userId);
 }
@@ -41,7 +43,11 @@ export async function setQuantity(userId, foodId, quantity) {
   const idx = cart.items.findIndex((i) => i.food.toString() === foodId);
   if (idx === -1) throw ApiError.notFound('Item is not in your cart');
   if (quantity <= 0) cart.items.splice(idx, 1);
-  else cart.items[idx].quantity = Math.min(MAX_ITEM_QTY, quantity);
+  else {
+    const food = await Food.findById(foodId).select('title stockQuantity availability');
+    if (!food || !food.availability || quantity > food.stockQuantity) throw ApiError.badRequest(`Requested quantity is not available for ${food?.title || 'this item'}`);
+    cart.items[idx].quantity = Math.min(MAX_ITEM_QTY, quantity);
+  }
   await cart.save();
   return getCart(userId);
 }
@@ -58,15 +64,19 @@ export async function clearCart(userId) {
 /** Adds many items at once (used by Reorder and "Add combo to cart"). Skips unavailable foods. */
 export async function addMany(userId, items) {
   const ids = items.map((i) => i.foodId);
-  const foods = await Food.find({ _id: { $in: ids }, availability: true }).select('_id title');
-  const okIds = new Set(foods.map((f) => f._id.toString()));
+  const foods = await Food.find({ _id: { $in: ids }, availability: true, stockQuantity: { $gt: 0 } }).select('_id title stockQuantity');
+  const foodMap = new Map(foods.map((f) => [f._id.toString(), f]));
+  const okIds = new Set(foodMap.keys());
 
   const cart = (await Cart.findOne({ userId })) || new Cart({ userId, items: [] });
   for (const { foodId, quantity = 1 } of items) {
     if (!okIds.has(foodId)) continue;
     const existing = cart.items.find((i) => i.food.toString() === foodId);
-    if (existing) existing.quantity = Math.min(MAX_ITEM_QTY, existing.quantity + quantity);
-    else cart.items.push({ food: foodId, quantity: Math.min(MAX_ITEM_QTY, quantity) });
+    const food = foodMap.get(foodId);
+    const nextQuantity = Math.min(MAX_ITEM_QTY, (existing?.quantity || 0) + quantity);
+    if (nextQuantity > food.stockQuantity) continue;
+    if (existing) existing.quantity = nextQuantity;
+    else cart.items.push({ food: foodId, quantity: nextQuantity });
   }
   await cart.save();
   const skipped = ids.filter((id) => !okIds.has(id)).length;
