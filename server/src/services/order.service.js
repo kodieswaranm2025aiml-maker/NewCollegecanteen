@@ -14,7 +14,7 @@ export async function placeOrderFromCart(userId, { fulfillment, deliveryLocation
   const lines = (cart?.items || []).filter((i) => i.food);
   if (!lines.length) throw ApiError.badRequest('Your cart is empty');
 
-  const unavailable = lines.filter((i) => !i.food.availability).map((i) => i.food.title);
+  const unavailable = lines.filter((i) => !i.food.availability || i.food.stockQuantity < i.quantity).map((i) => i.food.title);
   if (unavailable.length) {
     throw ApiError.badRequest(
       `Sorry, ${unavailable.join(', ')} ${unavailable.length > 1 ? 'are' : 'is'} no longer available. Remove ${unavailable.length > 1 ? 'them' : 'it'} to continue.`
@@ -31,28 +31,40 @@ export async function placeOrderFromCart(userId, { fulfillment, deliveryLocation
   }));
   const totalPrice = round2(items.reduce((s, i) => s + i.price * i.quantity, 0));
 
-  const order = await Order.create({
-    userId,
-    items,
-    totalPrice,
-    fulfillment,
-    deliveryLocation: fulfillment === 'delivery' ? deliveryLocation : '',
-    paymentMethod,
-    paymentStatus: paymentMethod === 'cash' ? 'pending' : 'paid',
-    note,
-    statusHistory: [{ status: 'Placed' }],
-  });
+  // Reserve inventory atomically so two simultaneous orders cannot oversell.
+  const reserved = [];
+  try {
+    for (const item of items) {
+      const updated = await Food.findOneAndUpdate(
+        { _id: item.food, availability: true, stockQuantity: { $gte: item.quantity } },
+        { $inc: { stockQuantity: -item.quantity, orderCount: item.quantity } },
+        { new: true }
+      );
+      if (!updated) throw ApiError.badRequest(`${item.title} no longer has enough stock. Please update your cart.`);
+      reserved.push(item);
+    }
 
-  await Promise.all([
-    Food.bulkWrite(
-      items.map((i) => ({
-        updateOne: { filter: { _id: i.food }, update: { $inc: { orderCount: i.quantity } } },
-      }))
-    ),
-    clearCart(userId),
-  ]);
-
-  return order;
+    const order = await Order.create({
+      userId,
+      items,
+      totalPrice,
+      fulfillment,
+      deliveryLocation: fulfillment === 'delivery' ? deliveryLocation : '',
+      paymentMethod,
+      paymentStatus: paymentMethod === 'cash' ? 'pending' : 'paid',
+      note,
+      statusHistory: [{ status: 'Placed' }],
+    });
+    await clearCart(userId);
+    return order;
+  } catch (error) {
+    if (reserved.length) {
+      await Food.bulkWrite(reserved.map((item) => ({
+        updateOne: { filter: { _id: item.food }, update: { $inc: { stockQuantity: item.quantity, orderCount: -item.quantity } } },
+      })));
+    }
+    throw error;
+  }
 }
 
 export async function changeStatus(orderId, nextStatus, reason = '') {
